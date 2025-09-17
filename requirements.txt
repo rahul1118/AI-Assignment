@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sentence-transformers
+transformers
+torch
+rapidfuzz
+numpy
+scikit-learn
+python-multipart

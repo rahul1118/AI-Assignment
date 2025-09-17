@@ -1,0 +1,63 @@
+<!-- static/index.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Local Recipe Chatbot</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    #chat { border: 1px solid #ddd; padding: 12px; height: 400px; overflow-y: auto; }
+    .user { color: #0b6; margin-bottom: 10px; }
+    .bot { color: #06c; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Local Recipe Chatbot</h2>
+  <div id="chat"></div>
+  <div style="margin-top:12px;">
+    <input id="ingredients" style="width:70%;" placeholder="Enter ingredients (comma separated). e.g. eggs, onion" />
+    <button id="send">Get Recipe</button>
+  </div>
+  <script>
+    const chat = document.getElementById('chat');
+    function addMessage(who, text) {
+      const el = document.createElement('div');
+      el.className = who === 'user' ? 'user' : 'bot';
+      el.innerHTML = `<strong>${who}:</strong> ${text}`;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    document.getElementById('send').addEventListener('click', async () => {
+      const ingredients = document.getElementById('ingredients').value.trim();
+      if (!ingredients) return alert('Please enter ingredients');
+      addMessage('user', ingredients);
+      addMessage('bot', 'Searching for recipes...');
+      try {
+        const resp = await fetch('/api/query', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ingredients, top_k: 3})
+        });
+        const data = await resp.json();
+        // remove last "Searching..." message
+        chat.removeChild(chat.lastChild);
+        if (data.results && data.results.length > 0) {
+          data.results.forEach((r, idx) => {
+            const html = `<div><strong>${r.title}</strong> (score: ${Number(r.score).toFixed(3)})<br/>
+                          Ingredients: ${r.ingredients.join(', ')}<br/>
+                          Steps: ${r.steps}</div><hr/>`;
+            addMessage('bot', html);
+          });
+          if (data.generated_text) {
+            addMessage('bot', `<em>${data.generated_text}</em>`);
+          }
+        } else {
+          addMessage('bot', 'No recipe found.');
+        }
+      } catch (err) {
+        addMessage('bot', 'Error contacting API: ' + err);
+      }
+    });
+  </script>
+</body>
+</html>
